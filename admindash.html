@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Admin Dashboard - Civic Portal</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    :root{--bg:#f6f7f9;--accent:#d9302a;--muted:#6b7280;--card:#fff}
+    *{box-sizing:border-box}
+    body{font-family:Poppins,system-ui,Arial;line-height:1.4;margin:0;background:var(--bg);color:#0f1724}
+    .topbar{height:64px;background:var(--accent);color:#fff;display:flex;align-items:center;padding:0 20px}
+    .topbar .brand{display:flex;align-items:center;gap:12px;font-weight:700;font-size:20px}
+    .topbar .actions{margin-left:auto}
+    .topbar .btn{background:#fff;color:#111;border-radius:10px;padding:8px 12px;border:none;cursor:pointer}
+    .container{max-width:1100px;margin:20px auto;padding:0 20px}
+    h1{font-size:28px;margin:8px 0}
+    p.lead{color:var(--muted);margin-top:6px}
+
+    .cards{display:flex;gap:16px;margin:18px 0}
+    .card{flex:1;background:var(--card);padding:18px;border-radius:12px;box-shadow:0 6px 18px rgba(2,6,23,.04);display:flex;justify-content:space-between;align-items:center}
+    .card .label{color:var(--muted)}
+    .card .num{font-size:24px;font-weight:800}
+
+    .panel{background:var(--card);border-radius:12px;padding:18px;box-shadow:0 6px 18px rgba(2,6,23,.04);margin-top:18px}
+    .complaint{display:flex;gap:12px;padding:14px;border-radius:10px;border:1px solid #f1f3f5;margin-bottom:12px;align-items:flex-start}
+    .icon{width:56px;height:56px;border-radius:10px;background:#eef3fb;display:flex;align-items:center;justify-content:center;font-size:24px}
+    .c-body{flex:1}
+    .c-head{display:flex;justify-content:space-between;align-items:center}
+    .c-title{font-weight:700;margin:0}
+    .meta{color:var(--muted);font-size:13px;margin-top:8px}
+    .c-desc{margin-top:10px;color:#374151}
+    .controls{display:flex;gap:8px;align-items:center}
+    select.input{padding:8px;border-radius:8px;border:1px solid #e6eef7}
+    .view-btn{background:transparent;border:1px solid #e6eef7;padding:8px 12px;border-radius:8px;cursor:pointer}
+
+    @media(max-width:900px){.cards{flex-direction:column}}
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand">🏛️ Admin Panel</div>
+    <div class="actions">
+      <button id="btnLogout" class="btn">Logout</button>
+    </div>
+  </div>
+
+  <main class="container">
+        <h1>Admin Dashboard</h1>
+        <p class="lead">Manage and resolve citizen complaints | Logged in as: Admin User (ADMIN001)</p>
+
+        <div class="cards">
+          <div class="card"><div>
+            <div class="label">Total</div>
+            <div class="num" id="stat-total">0</div>
+          </div><div>📋</div></div>
+
+          <div class="card"><div>
+            <div class="label">Pending</div>
+            <div class="num" id="stat-pending">0</div>
+          </div><div>⏳</div></div>
+
+          <div class="card"><div>
+            <div class="label">In Progress</div>
+            <div class="num" id="stat-inprogress">0</div>
+          </div><div>🔄</div></div>
+
+          <div class="card"><div>
+            <div class="label">Resolved</div>
+            <div class="num" id="stat-resolved">0</div>
+          </div><div>✅</div></div>
+        </div>
+
+        <section class="panel">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+            <h2 style="margin:0">All Complaints</h2>
+            <div>
+              <select id="filterStatus" class="input">
+                <option value="all">All Status</option>
+                <option value="Pending">Pending</option>
+                <option value="In Progress">In Progress</option>
+                <option value="Resolved">Resolved</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="list"></div>
+        </section>
+      </main>
+
+      <!-- detail modal -->
+      <div id="modal" style="display:none;position:fixed;inset:0;background:rgba(3,7,18,.4);align-items:center;justify-content:center;padding:20px">
+        <div style="background:#fff;padding:18px;border-radius:10px;max-width:680px;width:100%" id="modalCard">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <h3 style="margin:0">Complaint Details</h3>
+            <button id="closeModal" class="view-btn">Close</button>
+          </div>
+          <div id="modalBody" style="margin-top:12px"></div>
+        </div>
+      </div>
+
+      <script>
+        const LS_KEY = 'civic_complaints_v1';
+        let complaints = [];
+
+        function load(){
+          try{ complaints = JSON.parse(localStorage.getItem(LS_KEY))||[] }catch(e){ complaints = [] }
+          if(!complaints.length){
+            // seed sample data (same as userdash)
+            complaints = [
+              {id: 'c' + Date.now().toString(36),title:'Broken sidewalk',type:'Road',location:'School Road, Near City School',desc:'The sidewalk near the school is broken and dangerous for children.',date:new Date().toLocaleDateString(),status:'Resolved'},
+              {id: 'c' + (Date.now()+1).toString(36),title:'Overflowing dustbin',type:'Garbage',location:'Market Street',desc:'Dustbin not emptied regularly causing smell.',date:new Date().toLocaleDateString(),status:'Pending'}
+            ];
+            save();
+          }
+        }
+
+        function save(){ localStorage.setItem(LS_KEY,JSON.stringify(complaints)); render(); }
+
+        function iconFor(t){ if(t==='Road') return '🛣️'; if(t==='Garbage') return '🗑️'; if(t==='Voter') return '🗳️'; return '📍' }
+
+        function computeStats(list){
+          return {
+            total: list.length,
+            pending: list.filter(c=>c.status==='Pending').length,
+            inprogress: list.filter(c=>c.status==='In Progress').length,
+            resolved: list.filter(c=>c.status==='Resolved').length,
+          }
+        }
+
+        function escapeHtml(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+
+        function render(){
+          const filter = document.getElementById('filterStatus').value;
+          const listEl = document.getElementById('list'); listEl.innerHTML='';
+          const filtered = complaints.filter(c=> filter==='all' ? true : c.status===filter);
+          const s = computeStats(complaints);
+          document.getElementById('stat-total').textContent = s.total;
+          document.getElementById('stat-pending').textContent = s.pending;
+          document.getElementById('stat-inprogress').textContent = s.inprogress;
+          document.getElementById('stat-resolved').textContent = s.resolved;
+
+          filtered.slice().reverse().forEach(c=>{
+            const el = document.createElement('div'); el.className='complaint';
+            el.innerHTML = `
+              <div class="icon">${iconFor(c.type)}</div>
+              <div class="c-body">
+                <div class="c-head">
+                  <div>
+                    <div class="c-title">${escapeHtml(c.title)}</div>
+                    <div class="meta">ID: ${c.id} | ${c.date} | By: Demo Citizen</div>
+                  </div>
+                  <div class="controls">
+                    <select data-id="${c.id}" class="input status-select">
+                      <option value="Pending">Pending</option>
+                      <option value="In Progress">In Progress</option>
+                      <option value="Resolved">Resolved</option>
+                    </select>
+                    <button data-id="${c.id}" class="view-btn view">View</button>
+                  </div>
+                </div>
+                <div class="meta">📍 ${escapeHtml(c.location||'')}</div>
+                <div class="c-desc">${escapeHtml(c.desc||'')}</div>
+              </div>
+            `;
+            listEl.appendChild(el);
+            const sel = el.querySelector('.status-select'); sel.value = c.status;
+            sel.addEventListener('change', (e)=>{
+              const id = e.target.dataset.id; const v = e.target.value;
+              const item = complaints.find(x=>x.id===id); if(item){ item.status=v; save(); }
+            })
+            el.querySelector('.view').addEventListener('click',(e)=>{
+              const id = e.target.dataset.id; const item = complaints.find(x=>x.id===id);
+              if(item) openModal(item);
+            })
+          })
+        }
+
+        function openModal(item){
+          document.getElementById('modal').style.display='flex';
+          document.getElementById('modalBody').innerHTML = `
+            <p style="margin:6px 0"><strong>${escapeHtml(item.title)}</strong></p>
+            <p class="meta">ID: ${item.id} | ${item.date} | Type: ${item.type}</p>
+            <p class="meta">📍 ${escapeHtml(item.location||'')}</p>
+            <p style="margin-top:12px">${escapeHtml(item.desc||'')}</p>
+          `;
+        }
+
+        // event wiring
+        document.addEventListener('DOMContentLoaded', ()=>{
+          document.getElementById('filterStatus').addEventListener('change',()=> render());
+          document.getElementById('closeModal').addEventListener('click',()=>{ document.getElementById('modal').style.display='none'; });
+          document.getElementById('btnLogout').addEventListener('click', ()=> { window.location.href='index5.html' });
+          load(); render();
+        });
+      </script>
+    </body>
+    </html>

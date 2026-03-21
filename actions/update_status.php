@@ -2,22 +2,31 @@
 session_start();
 require_once("../config/db.php");
 
-$complaint_id = $_POST['complaint_id'];
-$new_status = $_POST['status'];
-$admin_id = $_SESSION['admin_id'];
+if (!isset($_SESSION['admin_id'])) {
+    header("Location: ../public/adminlog.php");
+    exit();
+}
 
-# Get old status
-$result = $conn->query("SELECT status FROM complaints WHERE complaint_id = $complaint_id");
-$row = $result->fetch_assoc();
+$complaint_id = (int) $_POST['complaint_id'];
+$new_status   = $_POST['status'];
+$admin_id     = (int) $_SESSION['admin_id'];
+$remarks      = isset($_POST['remarks']) ? trim($_POST['remarks']) : '';
+
+$stmt = $conn->prepare("SELECT status FROM complaints WHERE complaint_id = ?");
+$stmt->bind_param("i", $complaint_id);
+$stmt->execute();
+$row        = $stmt->get_result()->fetch_assoc();
 $old_status = $row['status'];
 
-# Update complaint
-$conn->query("UPDATE complaints SET status='$new_status' WHERE complaint_id=$complaint_id");
+$stmt = $conn->prepare("UPDATE complaints SET status = ? WHERE complaint_id = ?");
+$stmt->bind_param("si", $new_status, $complaint_id);
+$stmt->execute();
 
-# Insert into status_logs
-$stmt = $conn->prepare("INSERT INTO status_logs (complaint_id, old_status, new_status, updated_by) VALUES (?, ?, ?, ?)");
-$stmt->bind_param("issi", $complaint_id, $old_status, $new_status, $admin_id);
+$stmt = $conn->prepare("INSERT INTO status_logs (complaint_id, old_status, new_status, updated_by, remarks)
+    VALUES (?, ?, ?, ?, ?)");
+$stmt->bind_param("isssi", $complaint_id, $old_status, $new_status, $admin_id, $remarks);
 $stmt->execute();
 
 header("Location: ../public/admindash.php");
+exit();
 ?>

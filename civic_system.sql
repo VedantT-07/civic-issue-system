@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Mar 01, 2026 at 04:06 PM
+-- Generation Time: Mar 21, 2026 at 03:14 PM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.2.12
 
@@ -40,8 +40,34 @@ CREATE TABLE `admins` (
 --
 
 INSERT INTO `admins` (`admin_id`, `full_name`, `email`, `password`, `department_id`) VALUES
-(1, 'Road Admin', 'road@civic.com', '$2y$10$examplehashedpassword', 1),
-(2, 'Shlok', 'shlok@gmail.com', '$2y$10$m0wv2ppAxYgR6XpDte6Oh.d.KRj9kpd.DPaCx1.lbuY70r3NEKH4y', 4);
+(3, 'Shlok', 'shlok@gmail.com', '$2y$10$nm4kh2Bpfb3.egEzTWI9hOLM8Jv4KkCNqJTBNW.YGO4CSxUuTTs2e', 2);
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `cities`
+--
+
+CREATE TABLE `cities` (
+  `city_id` int(11) NOT NULL,
+  `city_name` varchar(100) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `cities`
+--
+
+INSERT INTO `cities` (`city_id`, `city_name`) VALUES
+(1, 'Mumbai'),
+(2, 'Thane'),
+(3, 'Dombivli'),
+(4, 'Kalyan'),
+(5, 'Navi Mumbai'),
+(6, 'Pune'),
+(7, 'Nashik'),
+(8, 'Nagpur'),
+(9, 'Aurangabad'),
+(10, 'Vasai-Virar');
 
 -- --------------------------------------------------------
 
@@ -56,6 +82,7 @@ CREATE TABLE `complaints` (
   `title` varchar(255) NOT NULL,
   `description` text NOT NULL,
   `location` varchar(255) NOT NULL,
+  `city` varchar(100) NOT NULL DEFAULT '',
   `image_path` varchar(255) DEFAULT NULL,
   `status` enum('Pending','In Progress','Resolved') DEFAULT 'Pending',
   `created_at` timestamp NOT NULL DEFAULT current_timestamp()
@@ -65,9 +92,10 @@ CREATE TABLE `complaints` (
 -- Dumping data for table `complaints`
 --
 
-INSERT INTO `complaints` (`complaint_id`, `user_id`, `department_id`, `title`, `description`, `location`, `image_path`, `status`, `created_at`) VALUES
-(1, 2, 4, 'Voter Booth Not Alloted', 'sdff', 'Dombivli East', NULL, 'Resolved', '2026-03-01 13:17:03'),
-(2, 2, 4, 'Voter Booth Not Alloted', 'sdff', 'Dombivli East', NULL, 'Pending', '2026-03-01 13:17:25');
+INSERT INTO `complaints` (`complaint_id`, `user_id`, `department_id`, `title`, `description`, `location`, `city`, `image_path`, `status`, `created_at`) VALUES
+(3, 13, 2, 'Overflowing dustbins near residential areas', 'The dustbin near gandhi nagar chowk are overflowing badly since last 2 days.', 'Gandhi nagar', 'Dombivli', NULL, 'In Progress', '2026-03-21 13:45:36'),
+(4, 13, 2, 'Overflow', 'overflow', 'Gandhi nagar', 'Dombivli', 'uploads/complaint_1774101651_13.jpg', 'Pending', '2026-03-21 14:00:51'),
+(5, 13, 2, 'overflow', 'overflow', 'Gandhi nagar', 'Dombivli', 'uploads/complaint_1774101846_13.jpg', 'Resolved', '2026-03-21 14:04:06');
 
 -- --------------------------------------------------------
 
@@ -111,9 +139,9 @@ CREATE TABLE `status_logs` (
 --
 
 INSERT INTO `status_logs` (`log_id`, `complaint_id`, `old_status`, `new_status`, `updated_by`, `updated_at`, `remarks`) VALUES
-(1, 1, 'Pending', 'In Progress', 2, '2026-03-01 14:06:40', NULL),
-(2, 1, 'In Progress', 'In Progress', 2, '2026-03-01 14:08:07', NULL),
-(3, 1, 'In Progress', 'Resolved', 2, '2026-03-01 14:08:14', NULL);
+(4, 3, 'Pending', 'In Progress', 3, '2026-03-21 13:57:11', '0'),
+(5, 5, 'Pending', 'Pending', 3, '2026-03-21 14:06:32', '0'),
+(6, 5, 'Pending', 'Resolved', 3, '2026-03-21 14:06:35', '0');
 
 -- --------------------------------------------------------
 
@@ -136,8 +164,7 @@ CREATE TABLE `users` (
 --
 
 INSERT INTO `users` (`user_id`, `full_name`, `email`, `mobile`, `password`, `created_at`, `address`) VALUES
-(1, 'Shlok', 'shlok@gmail.com', '123', '123', '2026-03-01 12:48:13', 'jefd'),
-(2, 'dfs', '', '1234', '$2y$10$chNCUPV5pajnPIwXuwl8feIiUJ5hebvFXEk22YGwrHM94qTO9lmby', '2026-03-01 12:53:27', 'dfs');
+(13, 'Rohit', 'rohit04@gmail.com', '', '$2y$10$e91mWK3kgT2mUjzPNFOTRuPs1fxN/x8/15LzViF2UzY9/pCB4CaWG', '2026-03-21 13:43:39', 'Mumbai');
 
 --
 -- Indexes for dumped tables
@@ -150,6 +177,12 @@ ALTER TABLE `admins`
   ADD PRIMARY KEY (`admin_id`),
   ADD UNIQUE KEY `email` (`email`),
   ADD KEY `department_id` (`department_id`);
+
+--
+-- Indexes for table `cities`
+--
+ALTER TABLE `cities`
+  ADD PRIMARY KEY (`city_id`);
 
 --
 -- Indexes for table `complaints`
@@ -188,13 +221,19 @@ ALTER TABLE `users`
 -- AUTO_INCREMENT for table `admins`
 --
 ALTER TABLE `admins`
-  MODIFY `admin_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
+  MODIFY `admin_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
+
+--
+-- AUTO_INCREMENT for table `cities`
+--
+ALTER TABLE `cities`
+  MODIFY `city_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=11;
 
 --
 -- AUTO_INCREMENT for table `complaints`
 --
 ALTER TABLE `complaints`
-  MODIFY `complaint_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
+  MODIFY `complaint_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
 
 --
 -- AUTO_INCREMENT for table `departments`
@@ -206,13 +245,13 @@ ALTER TABLE `departments`
 -- AUTO_INCREMENT for table `status_logs`
 --
 ALTER TABLE `status_logs`
-  MODIFY `log_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
+  MODIFY `log_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=7;
 
 --
 -- AUTO_INCREMENT for table `users`
 --
 ALTER TABLE `users`
-  MODIFY `user_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
+  MODIFY `user_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=14;
 
 --
 -- Constraints for dumped tables
